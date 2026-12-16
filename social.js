@@ -45,9 +45,9 @@ function myStats(){const S=A.S;let tot=0;Object.values(S.days||{}).forEach(d=>to
  return {xp:S.xp|0,total_sec:tot|0,week_sec:wk|0,streak:A.streak(),topics_done:done,stats:{d7,d7end:A.dkey(),prog,lv:A.level().name,lvn:A.level().i+1},updated_at:new Date().toISOString()}}
 
 async function pushAll(){if(!me)return;clearTimeout(pushT);pushT=null;
- try{if(prof){const s=myStats();await sb.from('profiles').update(s).eq('id',me.id);Object.assign(prof,s)}
+ try{if(prof){const s=myStats();await sb.from('profiles').update(s).eq('id',me.id);Object.assign(prof,s);Object.keys(cache).forEach(k=>{if(k[0]==='b'||k==='fl'||k==='u'+me.id)delete cache[k]});rerender('rating');rerender('uprof')}
   const S=A.S;await sb.from('user_state').upsert({id:me.id,state:S,updated:S.updated||0})}catch(e){}}
-function dirty(){if(!me||pushT)return;pushT=setTimeout(pushAll,15000)}
+function dirty(){if(!me||pushT)return;pushT=setTimeout(pushAll,5000)}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&pushT)pushAll()});
 
 async function pullState(){try{const {data}=await sb.from('user_state').select('state,updated').eq('id',me.id).maybeSingle();const S=A.S;
@@ -80,12 +80,13 @@ async function setFriend(id,add){try{if(add){await sb.from('friends').insert({us
 const stuck=()=>backBar('Рейтинг і друзі')+`<div class="card"><h3>Не вдалося підключитися</h3><p class="mute">Перевір інтернет і спробуй ще раз.</p><button class="btn" data-a="socRetry">Спробувати ще раз</button></div>`;
 const needAuth=()=>!on?(SB_URL&&!window.supabase?stuck():off()):(!ready?(Date.now()-T0>8000?stuck():backBar('Рейтинг і друзі')+loading):(!me?V.sauth():null));
 const tabsRow=cur=>`<div class="seg" style="margin-bottom:14px"><button class="${cur==='rating'?'on':''}" data-a="soc" data-v="rating">Рейтинг</button><button class="${cur==='friends'?'on':''}" data-a="soc" data-v="friends">Друзі</button><button class="${cur==='sme'?'on':''}" data-a="soc" data-v="sme">Я</button></div>`;
+const live=p=>me&&p.id===me.id&&prof?Object.assign({},p,myStats(),{nick:prof.nick,avatar:prof.avatar}):p;
 const row=(p,i,val)=>`<button class="lbr ${p.id===me.id?'me':''}" data-a="uprof" data-u="${p.id}">${i!=null?`<span class="rk ${i<3?'t'+(i+1):''}">${i+1}</span>`:''}${av(p,40)}<span class="nm">${esc(p.nick)}${p.id===me.id?' <span class="mute small">(я)</span>':''}</span><span class="vl">${val}</span></button>`;
 
 V.rating=()=>{const g=needAuth();if(g)return g;const v=A.view;v.sc=v.sc||'all';
  const key=['time','all',v.sc].join('|');const c=cache['b'+key];if(!c||Date.now()-c.ts>30000)board(key);
- let list=loading;if(c){if(c.err)list=`<div class="card socerr">${esc(c.err)}</div>`;else{const mi=c.rows.findIndex(r=>r.id===me.id);
-  list=(mi>=0?`<p class="mono mute" style="margin:0 6px 10px">Твоє місце: ${mi+1} з ${c.rows.length}</p>`:'')+`<div class="lb">${c.rows.map((p,i)=>row(p,i,`${fmt(p.total_sec)}<br><span class="mute">${p.xp} XP</span>`)).join('')||'<p class="mute">Поки нікого немає.</p>'}</div>`}}
+ let list=loading;if(c){if(c.err)list=`<div class="card socerr">${esc(c.err)}</div>`;else{const rows=c.rows.map(live).sort((a,b)=>b.total_sec-a.total_sec),mi=rows.findIndex(r=>r.id===me.id);
+  list=(mi>=0?`<p class="mono mute" style="margin:0 6px 10px">Твоє місце: ${mi+1} з ${rows.length}</p>`:'')+`<div class="lb">${rows.map((p,i)=>row(p,i,`${fmt(p.total_sec)}<br><span class="mute">${p.xp} XP</span>`)).join('')||'<p class="mute">Поки нікого немає.</p>'}</div>`}}
  return backBar('Рейтинг і друзі')+tabsRow('rating')+
  `<div class="seg sm" style="margin-bottom:14px"><button class="${v.sc==='all'?'on':''}" data-a="rsc" data-v="all">Усі</button><button class="${v.sc==='fr'?'on':''}" data-a="rsc" data-v="fr">Друзі</button></div>`+list};
 V.friends=()=>{const g=needAuth();if(g)return g;const c=cache.fl;if(!c)friendList();const s=cache.s;
@@ -95,7 +96,7 @@ V.friends=()=>{const g=needAuth();if(g)return g;const c=cache.fl;if(!c)friendLis
  <div class="sec-h"><h2>Мої друзі</h2><span class="mute small">${friends.size}</span></div>`+(!c?loading:`<div class="lb">${c.rows.map(p=>row(p,null,fmt(p.total_sec))).join('')||'<p class="mute">Знайди одногрупників за ніком і додай їх.</p>'}</div>`)};
 
 V.uprof=()=>{const g=needAuth();if(g)return g;const id=A.view.u,c=cache['u'+id];if(!c||Date.now()-c.ts>30000)user(id);
- if(!c)return backBar('Профіль')+loading;const p=c.p;if(!p)return backBar('Профіль')+'<p class="mute">Профіль не знайдено.</p>';
+ if(!c)return backBar('Профіль')+loading;const p=c.p&&live(c.p);if(!p)return backBar('Профіль')+'<p class="mute">Профіль не знайдено.</p>';
  const sx=p.stats||{},d7=sx.d7||[],end=sx.d7end?new Date(sx.d7end+'T12:00:00'):new Date();const wd=t('weekD');
  const days=d7.map((m,i)=>{const d=new Date(end);d.setDate(d.getDate()-(6-i));return{l:Array.isArray(wd)?wd[d.getDay()]:'',m}});const mx=Math.max(20,...days.map(d=>d.m));
  const fr=p.id===me.id?'':friends.has(p.id)?`<button class="btn ghost" data-a="fdel" data-u="${p.id}">У друзях · прибрати</button>`:`<button class="btn" data-a="fadd" data-u="${p.id}">${icon('plus',18)} Додати в друзі</button>`;
@@ -155,7 +156,7 @@ async function saveMe(){const v=A.view;const nk=val('nk');v.nick=nk;v.err='';if(
 
 window.SOC={dirty,
  act(a,b,d){switch(a){
-  case'rating':A.go('rating');return true;
+  case'rating':if(pushT)pushAll();A.go('rating');return true;
   case'socRetry':location.reload();return true;
   case'soc':A.go(d.v,{},A.view.n!=='rating'&&A.view.n!=='friends'&&A.view.n!=='sme');return true;
   case'rk':A.view.k=d.v;A.render();return true;
