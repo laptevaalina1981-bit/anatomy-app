@@ -57,7 +57,7 @@ async function pullState(){try{const {data}=await sb.from('user_state').select('
 async function loadMe(){const {data}=await sb.from('profiles').select('*').eq('id',me.id).maybeSingle();prof=data||null;
  const f=await sb.from('friends').select('friend_id').eq('user_id',me.id);friends=new Set((f.data||[]).map(r=>r.friend_id))}
 
-async function onSession(s){const u=s&&s.user;if(regging){me=u||me;ready=true;return}if((u&&u.id)===(me&&me.id))return;me=u||null;prof=null;friends=new Set();cache={};
+async function onSession(s){const u=s&&s.user;if(regging){me=u||me;ready=true;return}if(ready&&(u&&u.id)===(me&&me.id))return;me=u||null;prof=null;friends=new Set();cache={};
  if(me){await loadMe();await pullState();if(!prof&&A.view.n!=='sme')A.go('sme')}
  ready=true;A.render()}
 if(on){sb.auth.getSession().then(({data})=>onSession(data.session));sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')onSession(s)})}
@@ -86,7 +86,7 @@ V.rating=()=>{const g=needAuth();if(g)return g;const v=A.view;v.k=v.k||'time';v.
  let list=loading;if(c){if(c.err)list=`<div class="card socerr">${esc(c.err)}</div>`;else{const mi=c.rows.findIndex(r=>r.id===me.id);
   list=(mi>=0?`<p class="mono mute" style="margin:0 6px 10px">Твоє місце: ${mi+1} з ${c.rows.length}</p>`:'')+`<div class="lb">${c.rows.map((p,i)=>row(p,i,v.k==='xp'?p.xp+' XP':fmt(p[c.col]))).join('')||'<p class="mute">Поки нікого немає.</p>'}</div>`}}
  return backBar('Рейтинг і друзі')+tabsRow('rating')+
- `<div class="seg" style="margin-bottom:10px"><button class="${v.k==='time'?'on':''}" data-a="rk" data-v="time">${icon('learn',18)} Найдовше вчились</button><button class="${v.k==='xp'?'on':''}" data-a="rk" data-v="xp">${icon('star',18)} Найбільше балів</button></div>
+ `<div class="seg" style="margin-bottom:10px"><button class="${v.k==='time'?'on':''}" data-a="rk" data-v="time">${icon('learn',18)} Час навчання</button><button class="${v.k==='xp'?'on':''}" data-a="rk" data-v="xp">${icon('star',18)} Бали (XP)</button></div>
  <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${v.k==='time'?`<div class="seg sm" style="flex:1;min-width:200px"><button class="${v.per==='week'?'on':''}" data-a="rper" data-v="week">Цей тиждень</button><button class="${v.per==='all'?'on':''}" data-a="rper" data-v="all">Весь час</button></div>`:''}<div class="seg sm" style="flex:1;min-width:200px"><button class="${v.sc==='all'?'on':''}" data-a="rsc" data-v="all">Усі</button><button class="${v.sc==='fr'?'on':''}" data-a="rsc" data-v="fr">Друзі</button></div></div>`+list};
 
 V.friends=()=>{const g=needAuth();if(g)return g;const c=cache.fl;if(!c)friendList();const s=cache.s;
