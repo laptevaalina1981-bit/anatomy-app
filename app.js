@@ -69,7 +69,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastAct<120
 
 /* optional cross-device sync */
 let db=null,uid=null,syncT=null;
-function scheduleSync(){if(!db)return;clearTimeout(syncT);syncT=setTimeout(pushSync,4000)}
+function scheduleSync(){if(window.SOC)SOC.dirty();if(!db)return;clearTimeout(syncT);syncT=setTimeout(pushSync,4000)}
 async function pushSync(){if(!db||!dirty)return;dirty=false;try{await db.doc('data/users/'+uid+'/state').set({json:JSON.stringify(S),updated:S.updated})}catch(e){}}
 (async()=>{try{if(!window.claude||!claude.use)return;const d=await claude.use('db'),u=await claude.use('user');if(!d||!u)return;uid=await u.id();if(!uid)return;db=d;
  const snap=await db.doc('data/users/'+uid+'/state').get();
@@ -606,7 +606,7 @@ document.getElementById('nav').addEventListener('click',e=>{const b=e.target.clo
 $app.addEventListener('click',e=>{
  const r=e.target.closest('#bmap [data-r]');
  if(r&&view.n==='body'&&!view.ans){const q=view.qs[view.k];const ok=r.dataset.r===q.r||r.dataset.g===q.r;view.ans=ok?'ok':'bad';view.clicked=r.dataset.r;snd(ok?'ok':'bad');if(ok){view.ok++;view.combo++}else view.combo=0;render();return}
- const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;const T=view.id&&byId[view.id];if(!/^(ans|tcheck|card|lqa|tile|sndT|sndSet)$/.test(a))snd('tap');
+ const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,d=b.dataset;const T=view.id&&byId[view.id];if(window.SOC&&SOC.act(a,b,d))return;if(!/^(ans|tcheck|card|lqa|tile|sndT|sndSet)$/.test(a))snd('tap');
  switch(a){
  case'back':back();break;
  case'settings':go('settings');break;
@@ -711,5 +711,7 @@ $app.addEventListener('click',e=>{
  case'resetNo':view.confirm=0;render();break;
  case'resetYes':{const keep={lang:S.lang,theme:S.theme,goal:S.goal,m2:1};S=Object.assign(fresh(),keep);save();view.confirm=0;toast('✓');render();break}
  }});
+/* hooks for social.js */
+window.APP={get S(){return S},set S(v){S=v},get view(){return view},V,go,back,tab,render,save,t,icon,backBar,bb,esc,toast,fresh,KEY,applyTheme,dkey,streak,level,progress,snd};
 render();
 }
