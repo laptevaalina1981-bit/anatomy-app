@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 560" font-family="Manrope,Arial,sans-serif">
+<rect width="520" height="560" fill="#F3EFE8"/>
+<!-- body silhouette -->
+<g fill="#D9CFC0" stroke="#8C8579" stroke-width="1.5">
+<circle cx="260" cy="88" r="34"/>
+<path d="M244,120 h32 v14 c34,4 52,16 58,40 l20,120 c2,10 -10,14 -14,4 l-24,-100 l-2,90 l10,170 c1,12 -16,14 -18,2 l-24,-160 h-4 l-24,160 c-2,12 -19,10 -18,-2 l10,-170 l-2,-90 l-24,100 c-4,10 -16,6 -14,-4 l20,-120 c6,-24 24,-36 58,-40 z"/>
+</g>
+<!-- sagittal plane (front-back, vertical) -->
+<path d="M210,40 L310,10 L310,520 L210,550 Z" fill="#4B1E23" fill-opacity=".22" stroke="#4B1E23" stroke-width="2"/>
+<!-- frontal plane (left-right, vertical) -->
+<path d="M90,60 L430,60 L430,520 L90,520 Z" fill="#1C2430" fill-opacity=".12" stroke="#1C2430" stroke-width="2" stroke-dasharray="6 5"/>
+<!-- horizontal plane -->
+<path d="M70,300 L380,300 L450,250 L140,250 Z" fill="#6B6F4E" fill-opacity=".3" stroke="#6B6F4E" stroke-width="2"/>
+<!-- axes -->
+<g stroke-width="3" fill="none">
+<path d="M260,20 V540" stroke="#8A5A2B"/>
+<path d="M60,420 H460" stroke="#8A5A2B"/>
+<path d="M190,470 L330,380" stroke="#8A5A2B"/>
+</g>
+<g font-size="15" font-weight="700">
+<text x="318" y="34" fill="#4B1E23">Сагітальна</text><text x="318" y="52" fill="#4B1E23" font-style="italic" font-weight="400">planum sagittale</text>
+<text x="96" y="82" fill="#1C2430">Фронтальна</text><text x="96" y="100" fill="#1C2430" font-style="italic" font-weight="400">planum frontale</text>
+<text x="392" y="244" fill="#4E5238">Горизонтальна</text><text x="392" y="226" fill="#4E5238" font-style="italic" font-weight="400" font-size="14">planum horizontale</text>
+</g>
+<g font-size="13" fill="#8A5A2B" font-weight="700">
+<text x="268" y="552">вертикальна вісь</text>
+<text x="400" y="440">фронтальна вісь</text>
+<text x="110" y="488">сагітальна вісь</text>
+</g>
+</svg>
