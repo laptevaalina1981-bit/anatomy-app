@@ -63,16 +63,16 @@ async function onSession(s){const u=s&&s.user;if(regging){me=u||me;ready=true;re
 if(on){sb.auth.getSession().then(({data})=>onSession(data.session)).catch(()=>{ready=true;A.render()});setTimeout(()=>{if(!ready)A.render()},8500);sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')onSession(s)})}
 
 /* ---------- data ---------- */
-async function board(k){const key='b'+k;if(cache[key]&&Date.now()-cache[key].ts<30000)return;
+async function board(k){await 0;const key='b'+k;if(cache[key]&&Date.now()-cache[key].ts<30000)return;
  const [what,per,sc]=k.split('|');const col=what==='xp'?'xp':(per==='week'?'week_sec':'total_sec');
  let q=sb.from('profiles').select('id,nick,avatar,xp,total_sec,week_sec,streak').order(col,{ascending:false}).limit(100);
  if(sc==='fr')q=q.in('id',[me.id,...friends]);
  const {data,error}=await q;cache[key]={ts:Date.now(),rows:data||[],col,err:error&&error.message};rerender('rating')}
-async function user(id){const key='u'+id;const {data}=await sb.from('profiles').select('*').eq('id',id).maybeSingle();cache[key]={ts:Date.now(),p:data};rerender('uprof')}
-async function search(qs){const key='s';cache[key]={q:qs,rows:null};A.render();
+async function user(id){await 0;const key='u'+id;const {data}=await sb.from('profiles').select('*').eq('id',id).maybeSingle();cache[key]={ts:Date.now(),p:data};rerender('uprof')}
+async function search(qs){await 0;const key='s';cache[key]={q:qs,rows:null};A.render();
  const {data}=await sb.from('profiles').select('id,nick,avatar,xp,total_sec').ilike('nick','%'+qs.replace(/[%_]/g,'')+'%').limit(20);cache[key]={q:qs,rows:data||[]};rerender('friends')}
-async function friendList(){const key='fl';if(cache[key]&&Date.now()-cache[key].ts<30000)return;const ids=[...friends];
- const {data}=ids.length?await sb.from('profiles').select('id,nick,avatar,xp,total_sec').in('id',ids):{data:[]};cache[key]={ts:Date.now(),rows:data||[]};rerender('friends')}
+async function friendList(){await 0;try{const key='fl';if(cache[key]&&Date.now()-cache[key].ts<30000)return;const ids=[...friends];
+ const {data}=ids.length?await sb.from('profiles').select('id,nick,avatar,xp,total_sec').in('id',ids):{data:[]};cache[key]={ts:Date.now(),rows:data||[]}}catch(e){cache.fl={ts:Date.now(),rows:[]}}rerender('friends')}
 async function setFriend(id,add){try{if(add){await sb.from('friends').insert({user_id:me.id,friend_id:id});friends.add(id);toast('Додано в друзі')}else{await sb.from('friends').delete().eq('user_id',me.id).eq('friend_id',id);friends.delete(id)}}catch(e){}
  Object.keys(cache).forEach(k=>{if(k[0]==='b'||k==='fl')delete cache[k]});A.render()}
 
