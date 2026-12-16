@@ -19,7 +19,7 @@ const css=`.av{flex:none;border-radius:50%;object-fit:cover;display:inline-flex;
 .lbr .rk{width:28px;font-family:'JetBrains Mono',monospace;font-weight:500;opacity:.75;text-align:center}
 .lbr .rk.t1{color:#E9C64A;opacity:1}.lbr .rk.t2{color:#C9CED6;opacity:1}.lbr .rk.t3{color:#C08A52;opacity:1}
 .lbr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
-.lbr .vl{font-family:'JetBrains Mono',monospace;font-size:14px;white-space:nowrap}
+.lbr .vl{font-family:'JetBrains Mono',monospace;font-size:14px;white-space:nowrap;text-align:right;line-height:1.35}
 .soch{display:flex;align-items:center;gap:16px}
 .soch h2{margin:0}
 .socf{display:flex;flex-direction:column;gap:10px}
@@ -79,19 +79,17 @@ async function setFriend(id,add){try{if(add){await sb.from('friends').insert({us
 /* ---------- views ---------- */
 const stuck=()=>backBar('Рейтинг і друзі')+`<div class="card"><h3>Не вдалося підключитися</h3><p class="mute">Перевір інтернет і спробуй ще раз.</p><button class="btn" data-a="socRetry">Спробувати ще раз</button></div>`;
 const needAuth=()=>!on?(SB_URL&&!window.supabase?stuck():off()):(!ready?(Date.now()-T0>8000?stuck():backBar('Рейтинг і друзі')+loading):(!me?V.sauth():null));
-const tabsRow=cur=>`<div class="seg" style="margin-bottom:14px"><button class="${cur==='rating'?'on':''}" data-a="soc" data-v="rating">${icon('trophy',18)} Рейтинг</button><button class="${cur==='friends'?'on':''}" data-a="soc" data-v="friends">${icon('heart',18)} Друзі</button><button class="${cur==='sme'?'on':''}" data-a="soc" data-v="sme">${icon('prof',18)} Я</button></div>`;
+const tabsRow=cur=>`<div class="seg" style="margin-bottom:14px"><button class="${cur==='rating'?'on':''}" data-a="soc" data-v="rating">Рейтинг</button><button class="${cur==='friends'?'on':''}" data-a="soc" data-v="friends">Друзі</button><button class="${cur==='sme'?'on':''}" data-a="soc" data-v="sme">Я</button></div>`;
 const row=(p,i,val)=>`<button class="lbr ${p.id===me.id?'me':''}" data-a="uprof" data-u="${p.id}">${i!=null?`<span class="rk ${i<3?'t'+(i+1):''}">${i+1}</span>`:''}${av(p,40)}<span class="nm">${esc(p.nick)}${p.id===me.id?' <span class="mute small">(я)</span>':''}</span><span class="vl">${val}</span></button>`;
 
-V.rating=()=>{const g=needAuth();if(g)return g;const v=A.view;v.k=v.k||'time';v.per=v.per||'week';v.sc=v.sc||'all';
- const key=[v.k==='xp'?'xp':'time',v.per,v.sc].join('|');const c=cache['b'+key];if(!c||Date.now()-c.ts>30000)board(key);
+V.rating=()=>{const g=needAuth();if(g)return g;const v=A.view;v.sc=v.sc||'all';
+ const key=['time','all',v.sc].join('|');const c=cache['b'+key];if(!c||Date.now()-c.ts>30000)board(key);
  let list=loading;if(c){if(c.err)list=`<div class="card socerr">${esc(c.err)}</div>`;else{const mi=c.rows.findIndex(r=>r.id===me.id);
-  list=(mi>=0?`<p class="mono mute" style="margin:0 6px 10px">Твоє місце: ${mi+1} з ${c.rows.length}</p>`:'')+`<div class="lb">${c.rows.map((p,i)=>row(p,i,v.k==='xp'?p.xp+' XP':fmt(p[c.col]))).join('')||'<p class="mute">Поки нікого немає.</p>'}</div>`}}
+  list=(mi>=0?`<p class="mono mute" style="margin:0 6px 10px">Твоє місце: ${mi+1} з ${c.rows.length}</p>`:'')+`<div class="lb">${c.rows.map((p,i)=>row(p,i,`${fmt(p.total_sec)}<br><span class="mute">${p.xp} XP</span>`)).join('')||'<p class="mute">Поки нікого немає.</p>'}</div>`}}
  return backBar('Рейтинг і друзі')+tabsRow('rating')+
- `<div class="seg" style="margin-bottom:10px"><button class="${v.k==='time'?'on':''}" data-a="rk" data-v="time">${icon('learn',18)} Час навчання</button><button class="${v.k==='xp'?'on':''}" data-a="rk" data-v="xp">${icon('star',18)} Бали (XP)</button></div>
- <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">${v.k==='time'?`<div class="seg sm" style="flex:1;min-width:200px"><button class="${v.per==='week'?'on':''}" data-a="rper" data-v="week">Цей тиждень</button><button class="${v.per==='all'?'on':''}" data-a="rper" data-v="all">Весь час</button></div>`:''}<div class="seg sm" style="flex:1;min-width:200px"><button class="${v.sc==='all'?'on':''}" data-a="rsc" data-v="all">Усі</button><button class="${v.sc==='fr'?'on':''}" data-a="rsc" data-v="fr">Друзі</button></div></div>`+list};
-
+ `<div class="seg sm" style="margin-bottom:14px"><button class="${v.sc==='all'?'on':''}" data-a="rsc" data-v="all">Усі</button><button class="${v.sc==='fr'?'on':''}" data-a="rsc" data-v="fr">Друзі</button></div>`+list};
 V.friends=()=>{const g=needAuth();if(g)return g;const c=cache.fl;if(!c)friendList();const s=cache.s;
- const res=s?(s.rows===null?loading:`<div class="lb">${s.rows.map(p=>`<div class="lbr ${p.id===me.id?'me':''}"><button data-a="uprof" data-u="${p.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">${av(p,40)}<span class="nm">${esc(p.nick)}</span></button>${p.id===me.id?'':friends.has(p.id)?`<span class="pill">${icon('check',16)} друг</span>`:`<button class="btn" style="min-height:40px;padding:0 16px" data-a="fadd" data-u="${p.id}">${icon('plus',18)} Додати</button>`}</div>`).join('')||'<p class="mute">Нікого не знайдено.</p>'}</div>`):'';
+ const res=s?(s.rows===null?loading:`<div class="lb">${s.rows.map(p=>`<div class="lbr ${p.id===me.id?'me':''}"><button data-a="uprof" data-u="${p.id}" style="display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left">${av(p,40)}<span class="nm">${esc(p.nick)}</span></button>${p.id===me.id?'':friends.has(p.id)?`<span class="pill">друг</span>`:`<button class="btn" style="min-height:40px;padding:0 16px" data-a="fadd" data-u="${p.id}">${icon('plus',18)} Додати</button>`}</div>`).join('')||'<p class="mute">Нікого не знайдено.</p>'}</div>`):'';
  return backBar('Рейтинг і друзі')+tabsRow('friends')+
  `<div class="socf"><div style="display:flex;gap:8px"><input class="search" id="fq" placeholder="Нік друга…" value="${esc(s?s.q:'')}" autocomplete="off"><button class="btn" data-a="fsearch">Знайти</button></div></div><div style="margin-top:12px">${res}</div>
  <div class="sec-h"><h2>Мої друзі</h2><span class="mute small">${friends.size}</span></div>`+(!c?loading:`<div class="lb">${c.rows.map(p=>row(p,null,fmt(p.total_sec))).join('')||'<p class="mute">Знайди одногрупників за ніком і додай їх.</p>'}</div>`)};
@@ -100,7 +98,7 @@ V.uprof=()=>{const g=needAuth();if(g)return g;const id=A.view.u,c=cache['u'+id];
  if(!c)return backBar('Профіль')+loading;const p=c.p;if(!p)return backBar('Профіль')+'<p class="mute">Профіль не знайдено.</p>';
  const sx=p.stats||{},d7=sx.d7||[],end=sx.d7end?new Date(sx.d7end+'T12:00:00'):new Date();const wd=t('weekD');
  const days=d7.map((m,i)=>{const d=new Date(end);d.setDate(d.getDate()-(6-i));return{l:Array.isArray(wd)?wd[d.getDay()]:'',m}});const mx=Math.max(20,...days.map(d=>d.m));
- const fr=p.id===me.id?'':friends.has(p.id)?`<button class="btn ghost" data-a="fdel" data-u="${p.id}">${icon('check',18)} У друзях · прибрати</button>`:`<button class="btn" data-a="fadd" data-u="${p.id}">${icon('plus',18)} Додати в друзі</button>`;
+ const fr=p.id===me.id?'':friends.has(p.id)?`<button class="btn ghost" data-a="fdel" data-u="${p.id}">У друзях · прибрати</button>`:`<button class="btn" data-a="fadd" data-u="${p.id}">${icon('plus',18)} Додати в друзі</button>`;
  return backBar('Профіль')+`<div class="card hero p"><div class="soch">${av(p,72)}<div style="min-width:0"><h2 style="overflow-wrap:anywhere">${esc(p.nick)}</h2><div class="small" style="opacity:.8">${t('level')} ${sx.lvn||1} · ${esc(sx.lv||'')}</div></div></div>
  <div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:14px"><div class="stat"><b>${p.xp}</b><span class="small">XP</span></div><div class="stat"><b>${fmt(p.total_sec)}</b><span class="small">${t('total')}</span></div><div class="stat"><b>${fmt(p.week_sec)}</b><span class="small">за 7 днів</span></div><div class="stat"><b>${icon('flame',18)} ${p.streak}</b><span class="small">${t('streak')}</span></div><div class="stat"><b>${p.topics_done}/${(window.TOPICS||[]).length}</b><span class="small">тем пройдено</span></div></div></div>
  ${fr?`<div style="margin-top:12px">${fr}</div>`:''}
@@ -127,7 +125,7 @@ V.sauth=()=>{const v=A.view;const reg=v.reg;
 const H0=V.home;V.home=()=>{const h=H0(),btn=bb('p wide','data-a="rating"','trophy','Рейтинг і друзі',me&&prof?'Ти: '+esc(prof.nick):'Змагайся з одногрупниками'),mk='<div class="sec-h"><h2>Тренування</h2></div>';
  return h.includes(mk)?h.replace(mk,`<div style="margin-top:14px">${btn}</div>`+mk):h+btn};
 const P0=V.profile;V.profile=()=>{const h=P0();const card=me&&prof?`<div class="card" style="margin-bottom:12px"><div class="soch"><button data-a="soc" data-v="sme">${av(prof,56)}</button><div style="flex:1;min-width:0"><h3 style="margin:0">${esc(prof.nick)}</h3><button class="mono mute" data-a="soc" data-v="sme">редагувати профіль →</button></div></div>
- <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-a="rating">${icon('trophy',18)} Рейтинг</button><button class="btn ghost" style="flex:1" data-a="soc" data-v="friends">${icon('heart',18)} Друзі</button></div></div>`
+ <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" style="flex:1" data-a="rating">Рейтинг</button><button class="btn ghost" style="flex:1" data-a="soc" data-v="friends">Друзі</button></div></div>`
  :bb('p wide" style="margin-bottom:12px','data-a="rating"','trophy','Рейтинг і друзі',on?'Увійди, щоб бачити рейтинг':'Скоро');
  const i=h.indexOf('<div class="card hero p">');return i<0?card+h:h.slice(0,i)+card+h.slice(i)};
 
