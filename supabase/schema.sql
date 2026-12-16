@@ -44,3 +44,11 @@ create table if not exists public.user_state (
 alter table public.user_state enable row level security;
 drop policy if exists "own state" on public.user_state;
 create policy "own state" on public.user_state for all to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+
+-- Access rights for signed-in users (needed on new Supabase projects).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles to authenticated;
+grant select, insert, delete on public.friends to authenticated;
+grant select, insert, update, delete on public.user_state to authenticated;
+drop policy if exists "own profile delete" on public.profiles;
+create policy "own profile delete" on public.profiles for delete to authenticated using (auth.uid() = id);

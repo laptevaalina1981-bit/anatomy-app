@@ -1,8 +1,8 @@
 /* Social: accounts, nickname + avatar, friends, two leaderboards, cross-device progress (Supabase).
    Keys below are public (publishable/anon key); data access is protected by row level security (supabase/schema.sql). */
 (()=>{
-const SB_URL='';
-const SB_KEY='';
+const SB_URL='https://uuridkabygnkgyhyiwcl.supabase.co';
+const SB_KEY='sb_publishable_r4lNkZCHkvk90-GMxosaOg_Cmcc_6LD';
 const MAILDOM='@students.anatomy.app';
 
 const A=window.APP;if(!A)return;
