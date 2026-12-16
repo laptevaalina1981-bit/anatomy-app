@@ -98,7 +98,11 @@ function bank(T){
  });
  return QB[T.id]=out;
 }
-function qById(id){const T=byId[id.split('|')[0]];if(!T)return null;return bank(T).find(q=>q.id===id)||tbank(T).find(q=>q.id===id)}
+function qById(id){const T=byId[id.split('|')[0]];if(!T)return null;return bank(T).find(q=>q.id===id)||tbank(T).find(q=>q.id===id)||ebank(T).find(q=>q.id===id)}
+/* окремий банк питань для іспиту */
+const EB={};
+function ebank(T){if(EB[T.id])return EB[T.id];const L=(typeof EXAM!=='undefined'&&EXAM[T.id])||[];return EB[T.id]=L.map((x,i)=>({id:T.id+'|x|'+i,q:x[0],o:x[1],c:0,e:x[2]||''}))}
+function examQs(T,n){const e=ebank(T);if(!e.length)return mixQs(T,n);if(e.length>=n)return pick(e,n);return shuffle(e.concat(pick(bank(T).filter(q=>q.kase),n-e.length)))}
 /* питання з введенням відповіді */
 const TB={};
 function tbank(T){if(TB[T.id])return TB[T.id];const out=[];(T.terms||[]).forEach((x,i)=>{const la=x[0],ua=x[1];
@@ -355,18 +359,18 @@ V.cards=()=>{const T=byId[view.id],p=tp(T.id);view.dir=view.dir||'q';const q=vie
 
 /* --- тест / іспит / помилки --- */
 const hearts=(l,m)=>`<span class="pill" style="color:var(--acc)">${icon('heart',16,'currentColor').repeat(l)}${icon('heart',16).repeat(m-l)}</span>`;
-function startQuiz(kind,qs,opt={}){if(kind==='exam')qs=withTyped(qs,.3);go('quiz',{kind,qs:qs.map(shuffleQ),k:0,ok:0,lives:opt.lives||0,ans:null,title:opt.title,tid:opt.tid,wrong:[]})}
+function startQuiz(kind,qs,opt={}){if(kind==='exam')qs=withTyped(qs,.3);go('quiz',{kind,qs:qs.map(shuffleQ),k:0,ok:0,lives:opt.lives||0,ans:null,title:opt.title,tid:opt.tid,wrong:[],log:[],rv:'all'})}
 V.quiz=()=>{const v=view;const q=v.qs[v.k];
  if(v.livesLeft===undefined)v.livesLeft=v.lives;
  if(!q||(v.lives&&v.livesLeft===0)){return quizEnd()}
  const hud=`<div class="hud"><span class="pill">${v.k+1}/${v.qs.length}</span>${v.lives?hearts(v.livesLeft,v.lives):''}<span class="pill">${icon('check',14)} ${v.ok}</span></div><div class="bar" style="margin-bottom:14px"><i style="width:${v.k/v.qs.length*100}%"></i></div>`;
  const T=byId[q.id.split('|')[0]];
- return backBar(v.title)+hud+`<div class="qcard ${q.kase?'p':(T?T.color:'y')}">${q.kase?`<div class="tag">${q.krok?'Формат «Крок 1»':t('cases')}</div>`:''}<div class="q">${esc(q.q)}</div></div>`+
+ return backBar(v.title,v.kind==='exam'?`<button class="btn sm ghost" data-a="qfinish">Завершити</button>`:'')+hud+`<div class="qcard ${q.kase?'p':(T?T.color:'y')}">${q.kase?`<div class="tag">${q.krok?'Формат «Крок 1»':t('cases')}</div>`:''}<div class="q">${esc(q.q)}</div></div>`+
  (q.typed?tyQ(q,v):q.o.map((o,i)=>`<button class="opt ${v.ans!==null?(i===q.c?'ok':(i===v.ans?'bad':'')):''}" data-a="ans" data-i="${i}" ${v.ans!==null?'disabled':''}>${esc(o)}</button>`).join(''))+
  (v.ans!==null?`${q.e?`<div class="expl">${esc(q.e)}</div>`:''}<button class="btn full" data-a="qnext">${t('next')} →</button>`:'')};
 function tyQ(q,v){const done=v.ans!==null;const g=v.ans;
  return `<div class="tin"><input id="tans" class="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Введи відповідь…" value="${done?esc(v.typedVal||''):''}" ${done?'disabled':''}>${done?'':`<button class="btn" data-a="tcheck">Перевірити</button>`}</div>
- ${done?`<div class="opt ${g?'ok':'bad'}" style="pointer-events:none">${g===2?'Правильно!':g===1?'Зараховано, але є помилка в написанні.':'Неправильно.'} Відповідь: <b>${esc(q.a)}</b></div>`:''}`}
+ ${done?`<div class="opt ${g?'ok':'bad'}" style="pointer-events:none">${g===2?'Правильно!':g===1?'Зараховано, але є помилка в написанні.':g===3?'Зараховано тобою як правильну.':'Неправильно.'} Відповідь: <b>${esc(q.a)}</b></div>${g===0?`<button class="btn ghost full tover" data-a="tover">${icon('check',16)} Я відповіла правильно</button><p class="small mute" style="margin:6px 2px 12px">Натисни, якщо машина не зрозуміла відповідь або це лише описка. Питання зарахується.</p>`:''}`:''}`}
 function quizEnd(){const v=view,pct=Math.round(v.ok/v.qs.length*100);
  if(!v.ended){v.ended=1;let xp=v.ok*5+(v.kind==='exam'?20:10)+(pct===100?30:0);
   if(v.tid&&(v.kind==='test'||v.kind==='exam')){const p=tp(v.tid);p.tests++;if(pct>p.best)p.best=pct}
@@ -374,7 +378,13 @@ function quizEnd(){const v=view,pct=Math.round(v.ok/v.qs.length*100);
  return backBar(v.title)+`<div class="card hero ${pct>=80?'o':pct>=50?'y':'p'}"><div class="ring">${ring(pct/100,90)}<div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800">${pct}%</div></div>
   <div class="small" style="font-weight:800">${v.lives&&v.livesLeft===0?t('gameOver'):t('done')}</div><div class="disp" style="font-size:44px">${v.ok}/${v.qs.length}</div>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-a="qagain">${t('again')}</button><button class="btn ghost" data-a="back">${t('finish')}</button></div></div>
-  ${v.wrong.length?`<div class="sec-h"><h2>${t('wrong')}</h2></div>`+v.wrong.map(q=>`<div class="expl"><b>${esc(q.q)}</b><br>${icon('check',14)} ${esc(q.o[q.c])}${q.e?`<br><span class="mute">${esc(q.e)}</span>`:''}</div>`).join(''):''}`}
+  ${qReview(v)}`}
+function qReview(v){const L=(v.log||[]).map((x,i)=>x&&Object.assign({i},x)).filter(Boolean);if(!L.length)return'';const bad=L.filter(x=>!x.ok).length,rv=v.rv||'all';
+ const list=L.filter(x=>rv==='all'||(rv==='bad'?!x.ok:x.ok));
+ return `<div class="sec-h"><h2>Розбір відповідей</h2></div><div class="rvsum"><span class="pill ok">${icon('check',14)} ${L.length-bad} правильно</span><span class="pill bad">✕ ${bad} помилок</span></div>
+ <div class="seg" style="margin:10px 0 12px"><button class="${rv==='all'?'on':''}" data-a="rv" data-v="all">Усі</button><button class="${rv==='bad'?'on':''}" data-a="rv" data-v="bad">Помилки</button><button class="${rv==='ok'?'on':''}" data-a="rv" data-v="ok">Правильні</button></div>
+ <div class="stack">${list.map(x=>{const q=x.q,right=q.typed?q.a:q.o[q.c];return `<div class="rv ${x.ok?'ok':'bad'}"><div class="mono">Питання ${x.i+1}${q.typed?' · письмова відповідь':''}${x.ov?' · зараховано тобою':x.g===1?' · з опискою':''}</div><b>${esc(q.q)}</b>
+  <div class="rva"><span class="mute">Твоя відповідь:</span> <span class="${x.ok?'gk':'bk'}">${esc(x.a||'—')}</span></div>${x.ok&&!x.ov&&x.g!==1&&!q.typed?'':`<div class="rva"><span class="mute">Правильна:</span> <span class="gk">${esc(right)}</span></div>`}${q.e&&!x.ok?`<div class="small mute" style="margin-top:6px">${esc(q.e)}</div>`:''}</div>`}).join('')||'<p class="mute">Тут порожньо.</p>'}</div>`}
 
 /* --- вчити з нуля --- */
 V.learn=()=>{const T=byId[view.id],p=tp(T.id);view.lq=view.lq||{};
@@ -657,7 +667,7 @@ $app.addEventListener('click',e=>{
  case'cardsAgain':view.deck=null;render();break;
  case'latPairs':view.sub='pairs';view.round=0;view.saved=0;render();break;
  case'latCards':go('cards',{id:view.id,dir:'lat'});break;
- case'ans':{if(view.ans!==null)return;const q=view.qs[view.k],i=+d.i,ok=i===q.c;view.ans=i;markAns(q,ok);if(ok)view.ok++;else{view.wrong.push(q);if(view.lives)view.livesLeft--}render();break}
+ case'ans':{if(view.ans!==null)return;const q=view.qs[view.k],i=+d.i,ok=i===q.c;view.ans=i;(view.log=view.log||[])[view.k]={q,a:q.o[i],ok};markAns(q,ok);if(ok)view.ok++;else{view.wrong.push(q);if(view.lives)view.livesLeft--}render();break}
  case'nNew':view.ned={s:d.s,k:'new',q:''};{const y=scrollY;render();scrollTo(0,y)}ntFocus(d.s);break;
  case'nEdit':view.ned={s:d.s,k:+d.k};{const y=scrollY;render();scrollTo(0,y)}ntFocus(d.s);break;
  case'nCancel':view.ned=null;{const y=scrollY;render();scrollTo(0,y)}break;
@@ -677,11 +687,14 @@ $app.addEventListener('click',e=>{
  case'mkc':view.mkc=d.c;document.querySelectorAll('.mkbar .hd').forEach(x=>x.classList.toggle('on',x.dataset.c===d.c));break;
  case'mkw':{view.mkw=(view.mkw||.022)>.03?.022:.045;b.textContent=view.mkw>.03?'Товстий':'Тонкий';break}
  case'mkUndo':{const k=view.mlast;if(!k||!S.marks||!S.marks[k]||!S.marks[k].length){toast('Немає що скасувати');break}S.marks[k].pop();save();const cv=document.querySelector(`canvas[data-k="${k}"]`);if(cv)mkDraw(cv);break}
+ case'qfinish':{const n=view.k+(view.ans!==null?1:0);if(!n){back();break}view.qs=view.qs.slice(0,n);view.k=n;view.ans=null;render();scrollTo(0,0);break}
+ case'tover':{const q=view.qs[view.k];if(view.ans!==0)break;view.ans=3;view.ok++;view.wrong=view.wrong.filter(x=>x!==q);if(view.lives)view.livesLeft++;const m=S.mist[q.id];if(m){if(m.w<=1&&!m.n)delete S.mist[q.id];else m.w--}const L=(view.log||[])[view.k];if(L){L.ok=true;L.ov=1}save();snd('ok');render();break}
+ case'rv':view.rv=d.v;{const y=scrollY;render();scrollTo(0,y)}break;
  case'qnext':view.k++;view.ans=null;render();scrollTo(0,0);setTimeout(()=>{const i=document.getElementById('tans');if(i)i.focus()},50);break;
- case'tcheck':{if(view.ans!==null)return;const q=view.qs[view.k],inp=document.getElementById('tans');const val=inp?inp.value:'';if(!val.trim()){toast('Введи відповідь');return}const g=gradeT(q,val);view.ans=g;view.typedVal=val;const ok=g>0;markAns(q,ok);if(ok)view.ok++;else{view.wrong.push(q);if(view.lives)view.livesLeft--}render();break}
- case'qagain':{const v=view;const qs=v.kind==='cases'&&v.tid?caseSet(byId[v.tid]):v.kind==='test'?mixQs(byId[v.tid],10):v.kind==='exam'&&v.tid?mixQs(byId[v.tid],20):shuffle(v.qs);view=Object.assign({},v,{qs:qs.map(shuffleQ),k:0,ok:0,ans:null,ended:0,wrong:[],livesLeft:v.lives});render();break}
- case'examSec':{const ts=secTopics(d.id);let qs=[];ts.forEach(x=>qs=qs.concat(mixQs(x,4)));startQuiz('exam',pick(qs,20),{title:t('exam')+' · '+t('wholeSec')});break}
- case'examTopic':startQuiz('exam',mixQs(byId[d.id],20),{title:t('exam')+' · '+byId[d.id].n,tid:d.id});break;
+ case'tcheck':{if(view.ans!==null)return;const q=view.qs[view.k],inp=document.getElementById('tans');const val=inp?inp.value:'';if(!val.trim()){toast('Введи відповідь');return}const g=gradeT(q,val);view.ans=g;view.typedVal=val;const ok=g>0;(view.log=view.log||[])[view.k]={q,a:val,ok,g};markAns(q,ok);if(ok)view.ok++;else{view.wrong.push(q);if(view.lives)view.livesLeft--}render();break}
+ case'qagain':{const v=view;const qs=v.kind==='cases'&&v.tid?caseSet(byId[v.tid]):v.kind==='test'?mixQs(byId[v.tid],10):v.kind==='exam'&&v.tid?withTyped(examQs(byId[v.tid],20),.3):shuffle(v.qs);view=Object.assign({},v,{qs:qs.map(shuffleQ),k:0,ok:0,ans:null,ended:0,wrong:[],log:[],rv:'all',livesLeft:v.lives});render();break}
+ case'examSec':{const ts=secTopics(d.id);let qs=[];ts.forEach(x=>qs=qs.concat(examQs(x,4)));startQuiz('exam',pick(qs,20),{title:t('exam')+' · '+t('wholeSec')});break}
+ case'examTopic':startQuiz('exam',examQs(byId[d.id],20),{title:t('exam')+' · '+byId[d.id].n,tid:d.id});break;
  case'mistGo':{const ids=Object.keys(S.mist).filter(id=>qById(id)&&(!view.id||id.startsWith(view.id+'|')));startQuiz('mist',shuffle(ids).slice(0,20).map(qById),{title:t('mist')});break}
  case'lnext':{const st=view.steps[view.k];const p=tp(T.id);if(!p.read.includes(st.r)){p.read.push(st.r);S.xp+=3;day().xp+=3;save()}view.k++;view.qi=0;view.ans=null;render();scrollTo(0,0);break}
  case'lans':{if(view.ans!==null)return;const q=view.steps[view.k].q[view.qi];view.ans=+d.i;markAns(q,view.ans===q.c);if(view.ans===q.c){S.xp+=5;day().xp+=5;save()}render();break}
