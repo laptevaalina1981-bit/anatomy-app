@@ -9,7 +9,7 @@ const A=window.APP;if(!A)return;
 const {V,t,icon,backBar,bb,esc,toast}=A;
 const on=!!(SB_URL&&SB_KEY&&window.supabase);
 const sb=on?supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'anat.sb'}}):null;
-let regging=false,me=null,prof=null,friends=new Set(),cache={},pushT=null,ready=false;
+const T0=Date.now();let regging=false,me=null,prof=null,friends=new Set(),cache={},pushT=null,ready=false;
 
 /* ---------- styles ---------- */
 const css=`.av{flex:none;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--glow),color-mix(in srgb,var(--glow) 40%,#10161B));box-shadow:0 0 0 2px color-mix(in srgb,var(--glow) 55%,transparent)}
@@ -60,7 +60,7 @@ async function loadMe(){const {data}=await sb.from('profiles').select('*').eq('i
 async function onSession(s){const u=s&&s.user;if(regging){me=u||me;ready=true;return}if(ready&&(u&&u.id)===(me&&me.id))return;me=u||null;prof=null;friends=new Set();cache={};
  if(me){await loadMe();await pullState();if(!prof&&A.view.n!=='sme')A.go('sme')}
  ready=true;A.render()}
-if(on){sb.auth.getSession().then(({data})=>onSession(data.session));sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')onSession(s)})}
+if(on){sb.auth.getSession().then(({data})=>onSession(data.session)).catch(()=>{ready=true;A.render()});setTimeout(()=>{if(!ready)A.render()},8500);sb.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')onSession(s)})}
 
 /* ---------- data ---------- */
 async function board(k){const key='b'+k;if(cache[key]&&Date.now()-cache[key].ts<30000)return;
@@ -77,7 +77,8 @@ async function setFriend(id,add){try{if(add){await sb.from('friends').insert({us
  Object.keys(cache).forEach(k=>{if(k[0]==='b'||k==='fl')delete cache[k]});A.render()}
 
 /* ---------- views ---------- */
-const needAuth=()=>!on?off():(!ready?backBar('Рейтинг і друзі')+loading:(!me?V.sauth():null));
+const stuck=()=>backBar('Рейтинг і друзі')+`<div class="card"><h3>Не вдалося підключитися</h3><p class="mute">Перевір інтернет і спробуй ще раз.</p><button class="btn" data-a="socRetry">Спробувати ще раз</button></div>`;
+const needAuth=()=>!on?(SB_URL&&!window.supabase?stuck():off()):(!ready?(Date.now()-T0>8000?stuck():backBar('Рейтинг і друзі')+loading):(!me?V.sauth():null));
 const tabsRow=cur=>`<div class="seg" style="margin-bottom:14px"><button class="${cur==='rating'?'on':''}" data-a="soc" data-v="rating">${icon('trophy',18)} Рейтинг</button><button class="${cur==='friends'?'on':''}" data-a="soc" data-v="friends">${icon('heart',18)} Друзі</button><button class="${cur==='sme'?'on':''}" data-a="soc" data-v="sme">${icon('prof',18)} Я</button></div>`;
 const row=(p,i,val)=>`<button class="lbr ${p.id===me.id?'me':''}" data-a="uprof" data-u="${p.id}">${i!=null?`<span class="rk ${i<3?'t'+(i+1):''}">${i+1}</span>`:''}${av(p,40)}<span class="nm">${esc(p.nick)}${p.id===me.id?' <span class="mute small">(я)</span>':''}</span><span class="vl">${val}</span></button>`;
 
@@ -157,6 +158,7 @@ async function saveMe(){const v=A.view;const nk=val('nk');v.nick=nk;v.err='';if(
 window.SOC={dirty,
  act(a,b,d){switch(a){
   case'rating':A.go('rating');return true;
+  case'socRetry':location.reload();return true;
   case'soc':A.go(d.v,{},A.view.n!=='rating'&&A.view.n!=='friends'&&A.view.n!=='sme');return true;
   case'rk':A.view.k=d.v;A.render();return true;
   case'rper':A.view.per=d.v;A.render();return true;
